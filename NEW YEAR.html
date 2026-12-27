@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b1026;--panel:#141b3a;--fg:#eef1ff;--muted:#a9b2d8;--gold:#ffc857;--green:#3ddc84;--off:#1d2650;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  main{max-width:820px;margin:auto;padding:56px 20px;text-align:center}
+  h1,h2,.num{font-family:"Space Grotesk",system-ui,sans-serif}
+  h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.1;margin:0 0 12px}
+  p{color:var(--muted);margin:0 auto;max-width:56ch}
+  .graph{display:grid;grid-template-columns:repeat(23,1fr);gap:3px;margin:40px 0}
+  .graph i{aspect-ratio:1;border-radius:2px;background:var(--off)}
+  .graph i.on{background:var(--green)}
+  .count{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
+  .count div{background:var(--panel);border-radius:10px;padding:14px 4px;color:var(--muted);font-size:.8rem}
+  .num{display:block;font-size:clamp(1.6rem,6vw,2.6rem);color:var(--gold);font-variant-numeric:tabular-nums}
+  button,.btn{font:600 1rem Inter,system-ui,sans-serif;border:0;border-radius:8px;padding:12px 20px;margin:6px;cursor:pointer;display:inline-block;text-decoration:none}
+  button{background:var(--gold);color:#201500}
+  .btn{background:var(--panel);color:var(--fg)}
+  section{margin-top:56px;background:var(--panel);border-radius:12px;padding:24px;text-align:left}
+  h2{margin:0 0 8px}
+  li{margin:6px 0}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+  <h1 id="title"></h1>
+  <p id="tagline"></p>
+  <div class="graph" id="graph" role="img" aria-label="2027 drawn as a contribution graph"></div>
+  <div class="count" id="count">
+    <div><span class="num" id="d">0</span>days</div>
+    <div><span class="num" id="h">0</span>hours</div>
+    <div><span class="num" id="m">0</span>minutes</div>
+    <div><span class="num" id="s">0</span>seconds</div>
+  </div>
+  <button id="boom">Launch fireworks</button>
+  <a class="btn" id="repo" target="_blank" rel="noopener">View on GitHub</a>
+  <section>
+    <h2>Our 2027 resolutions</h2>
+    <ul id="goals"></ul>
+  </section>
+</main>
+<script>
+// Edit these for your project
+const CONFIG = {
+  name: "HAPPY NEW YEAR",
+  repo: "https://github.com/",
+  tagline: "Old memories to cherish, new ones to make.",
+  goals: ["Honestly, I don't mind being single. I just need someone to take my photos.", "My plan? Eat well, sleep well, and stop texting people who reply three days later.", "I will return the steel tiffin box I borrowed. It's practically family now"]
+};
+
+const $ = id => document.getElementById(id);
+$("tagline").textContent = CONFIG.tagline;
+$("repo").href = CONFIG.repo;
+CONFIG.goals.forEach(g => $("goals").appendChild(document.createElement("li")).textContent = g);
+
+// "2027" in a 5x7 grid of squares
+const FONT = {
+  "2":["11111","00001","00001","11111","10000","10000","11111"],
+  "0":["11111","10001","10001","10001","10001","10001","11111"],
+  "7":["11111","00001","00010","00100","00100","00100","00100"]
+};
+for (let r = 0; r < 7; r++) {
+  [..."2027"].map(c => FONT[c][r]).join("0").split("").forEach(v => {
+    const cell = document.createElement("i");
+    if (v === "1") cell.className = "on";
+    $("graph").appendChild(cell);
+  });
+}
+
+const target = new Date(2027, 0, 1); // midnight in the visitor's time zone
+let arrived = false;
+function tick() {
+  const left = Math.max(0, target - Date.now());
+  const t = Math.floor(left / 1000);
+  $("d").textContent = Math.floor(t / 86400);
+  $("h").textContent = Math.floor(t / 3600) % 24;
+  $("m").textContent = Math.floor(t / 60) % 60;
+  $("s").textContent = t % 60;
+  $("title").textContent = (left ? "Counting down to 2027 with " : "Happy New Year from ") + CONFIG.name;
+  if (!left) {
+    $("count").hidden = true;
+    $("count").style.display = "none";
+    if (!arrived) { arrived = true; for (let i = 0; i < 8; i++) setTimeout(burst, i * 350); }
+  }
+}
+
+const canvas = $("sky"), ctx = canvas.getContext("2d");
+let sparks = [], running = false;
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener("resize", resize);
+resize();
+
+function burst() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const x = canvas.width * (.15 + Math.random() * .7), y = canvas.height * (.15 + Math.random() * .4);
+  const color = ["#ffc857", "#3ddc84", "#ff6f91", "#6fc3ff"][Math.floor(Math.random() * 4)];
+  for (let i = 0; i < 80; i++) {
+    const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 4;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
+  }
+  if (!running) { running = true; requestAnimationFrame(draw); }
+}
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += .04; p.life -= .012;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 3, 3);
+  }
+  running = sparks.length > 0;
+  if (running) requestAnimationFrame(draw);
+}
+
+$("boom").onclick = () => { for (let i = 0; i < 4; i++) setTimeout(burst, i * 250); };
+tick();
+setInterval(tick, 1000);
+burst();
+</script>
+</body>
+</html>
